@@ -14,3 +14,8 @@ All notable changes to `filament-ai-agent` will be documented in this file.
 - Render the chat panel with Filament 4/5 section slots (`afterHeader`)
 - Stream assistant replies into the chat panel
 - Refresh the chat panel layout, dark mode, and composer interaction
+- Keep page-watcher context out of the visible chat history
+- Strip raw HTML and unsafe links from chat Markdown rendering
+- Verify conversation ownership before loading or rewriting stored messages
+- Add a Pest test suite for the plugin, chat component, and Markdown sanitizer
+- Add a GitHub Actions workflow that runs Pint and Pest on PHP 8.3/8.4 and Laravel 12/13

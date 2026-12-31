@@ -14,7 +14,7 @@ return [
     'selected_text' => 'Selected text',
     'characters' => 'characters',
     'add_to_message' => 'Add to message',
-    'page_watcher_message' => "This is the plain text the user can see on the page, use it as additional context for the previous message:\n\n",
+    'page_watcher_message' => "This is the plain text the user can see on the page, use it as additional context for the user message above:\n\n",
     'error' => 'Something went wrong while contacting the assistant. Please try again.',
     'thinking' => 'Thinking…',
     'using_tool' => 'Using :tool',

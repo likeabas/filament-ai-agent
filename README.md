@@ -4,6 +4,7 @@ Filament AI Agent is a Filament plugin that adds a chat panel for Laravel AI SDK
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/likeabas/filament-ai-agent.svg?style=flat-square)](https://packagist.org/packages/likeabas/filament-ai-agent)
 [![Total Downloads](https://img.shields.io/packagist/dt/likeabas/filament-ai-agent.svg?style=flat-square)](https://packagist.org/packages/likeabas/filament-ai-agent)
+[![Tests](https://github.com/likeabas/filament-ai-agent/actions/workflows/run-tests.yml/badge.svg)](https://github.com/likeabas/filament-ai-agent/actions/workflows/run-tests.yml)
 
 ## Preview:
 Dark Mode:
@@ -12,20 +13,18 @@ Select a text to quickly insert it:
 ![](https://raw.githubusercontent.com/likeabas/filament-ai-agent/main/screenshots/select-to-insert.png)
 Light Mode:
 ![](https://raw.githubusercontent.com/likeabas/filament-ai-agent/main/screenshots/lightmode.png)
-ChatGPT can read the page content for extra context:
+The agent can read the page content for extra context:
 ![](https://raw.githubusercontent.com/likeabas/filament-ai-agent/main/screenshots/page-watcher.png)
 
 ## Features
 
-I asked ChatGPT to generate a full list of the plugin features:
-
-- **Seamless ChatGPT Integration**: Easily integrates OpenAI’s ChatGPT into your Filament project.
+- **Laravel AI SDK agents**: Chat with an agent class, including tools and conversation memory.
+- **Streamed replies**: Assistant tokens appear in the panel while the agent is generating.
 - **Customizable Chat Interface**: Modify bot name, button text, panel width, and more.
 - **Select To Insert**: Select some text on the page and insert that with one click.
-- **Supports Laravel GPT Functions**: Define and register custom GPT functions to enhance AI capabilities.
-- **Page Watcher**: Sends the page content and URL to ChatGPT for better contextual responses.
-- **Configurable OpenAI Model**: Choose different models like `gpt-4o` or `gpt-4o-mini` and control temperature and token usage.
-- **Custom System Message**: Define how the AI should behave using a system instruction.
+- **Page Watcher**: Sends the page content and URL to the agent as extra context, without showing that dump in the chat history.
+- **Configurable model**: Choose the model used for each reply.
+- **Custom System Message**: Optional extra instructions added to the prompt at runtime. Prefer putting instructions on the agent.
 - **Full Screen Mode**: The more space the better.
 - **Dark Mode Support**: Specially tailored to night owls.
 
@@ -115,9 +114,9 @@ use LikeABas\FilamentAiAgent\FilamentAiAgentPlugin;
                 FilamentAiAgentPlugin::make()
                     ->agent(AdminAssistant::class)
                     ->defaultPanelWidth('400px') // default 350px
-                    ->botName('GPT Assistant')
+                    ->botName('AI Assistant')
                     ->model('gpt-4o')
-                    ->buttonText('Ask ChatGPT')
+                    ->buttonText('Ask AI')
                     ->buttonIcon('heroicon-m-sparkles')
                     // Default start message, set to false to not show a message
                     ->startMessage('Hello sir! How can I help you today?') 
@@ -134,7 +133,7 @@ See the [full list of available options](#available-options)
 
 ### 3. Blade Component Usage
 
-You can embed the ChatGPT agent in any Blade file:
+You can embed the chat agent in any Blade file:
 
 ```blade
 <body>  
@@ -159,22 +158,22 @@ You can embed the ChatGPT agent in any Blade file:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `enabled()` | `bool,Closure` | `auth()->check()` | Enables or disables the ChatGPT agent. |
-| `botName()` | `string,Closure` | `'ChatGPT Agent'` | Sets the displayed name of the bot. |
-| `buttonText()` | `string,Closure` | `'Ask ChatGPT'` | Customizes the button text. |
+| `enabled()` | `bool,Closure` | `auth()->check()` | Enables or disables the chat agent. |
+| `botName()` | `string,Closure` | `'AI Agent'` | Sets the displayed name of the bot. |
+| `buttonText()` | `string,Closure` | `'Ask AI'` | Customizes the button text. |
 | `buttonIcon()` | `string,Closure` | `'heroicon-m-sparkles'` | Defines the button icon. |
 | `sendingText()` | `string,Closure` | `'Sending...'` | Text displayed while sending a message. |
-| `model()` | `string,Closure` | `'gpt-4o-mini'` | Defines the ChatGPT model used. |
-| `temperature()` | `float,Closure` | `0.7` | Controls response randomness. Lower is more deterministic. 0-2. |
-| `maxTokens()` | `int,Closure` | `null` | Limits the token count per response. `null` is no limit. |
-| `agent()` | `string` | `null` | AI SDK agent class used for prompts. Required. The agent should use `RemembersConversations`. |
-| `systemMessage()` | `string,Closure` | `''` | Optional extra instructions prepended to the user message. Prefer putting instructions on the agent. |
+| `model()` | `string,Closure` | `'gpt-4o-mini'` | Defines the model used for each reply. |
+| `temperature()` | `float,Closure` | `0.7` | Stored on the plugin for compatibility. Configure temperature on the agent with `#[Temperature]` or a `temperature()` method. |
+| `maxTokens()` | `int,Closure` | `null` | Stored on the plugin for compatibility. Configure token limits on the agent with `#[MaxTokens]` or a `maxTokens()` method. |
+| `agent()` | `string,Closure` | `null` | AI SDK agent class used for prompts. Required. The agent should use `RemembersConversations`. |
+| `systemMessage()` | `string,Closure` | `''` | Optional extra instructions added to the prompt. Prefer putting instructions on the agent. |
 | `defaultPanelWidth()` | `string,Closure` | `'350px'` | Sets the chat panel width. |
 | `pageWatcherEnabled()` | `bool,Closure` | `false` | See the [Page wachter](#page-watcher) option. |
 | `pageWatcherSelector()` | `string,Closure` | `'.fi-page'` | Sets the CSS selector for the page watcher. |
-| `pageWatcherMessage()` | `string,Closure,null` | `null` | Message displayed when the page changes. |
+| `pageWatcherMessage()` | `string,Closure,null` | `null` | Prompt prefix placed before the captured page text. |
 | `startMessage()` | `string,bool,Closure` | `false` | Default message on panel open. Set to `false` to disable. |
-| `logoUrl()` | `string,bool,Closure` | `false` | Overwrite the chat avatar / logo. Set to `false` to show a default GPT icon. |
+| `logoUrl()` | `string,bool,Closure` | `false` | Overwrite the chat avatar / logo. Set to `false` to show the default icon. |
 
 ## Using Laravel AI SDK agents
 
@@ -211,11 +210,11 @@ Refer to the [Laravel AI SDK documentation](https://laravel.com/docs/ai-sdk) for
 
 ![](https://raw.githubusercontent.com/likeabas/filament-ai-agent/main/screenshots/page-watcher.png)
 
-The **Page Watcher** feature allows the ChatGPT agent to receive additional context about the current page by including the `.innerText` of a specified page element (default: `.fi-page`, the Filament page container) along with the page URL in each message sent to ChatGPT. This helps provide better contextual responses based on the page content.
+The **Page Watcher** feature allows the agent to receive additional context about the current page by including the `.innerText` of a specified page element (default: `.fi-page`, the Filament page container) along with the page URL in each prompt. This context is sent to the model, then stripped from the stored user message so it does not appear in the chat history.
 
 ### Privacy Considerations
 
-**Use this feature with caution.** Since the entire page content (or the selected element's content) is sent to ChatGPT, users should be informed of this behavior. The `pageWatcherEnabled` option supports a closure, allowing you to provide an opt-in mechanism for users.
+**Use this feature with caution.** Since the entire page content (or the selected element's content) is sent to the AI provider, users should be informed of this behavior. The `pageWatcherEnabled` option supports a closure, allowing you to provide an opt-in mechanism for users.
 
 ### Enabling Page Watcher
 
@@ -248,6 +247,12 @@ public function panel(Panel $panel): Panel
                 ->pageWatcherSelector('.fi-page')
         );
 }
+```
+
+## Testing
+
+```bash
+composer test
 ```
 
 ## Changelog

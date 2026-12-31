@@ -14,7 +14,7 @@
         class="fia-panel {{ $winPosition == 'left' ? 'fia-panel-left' : 'fia-panel-right' }} {{ $panelHidden ? 'fia-hidden' : '' }}"
         style="{{ $winWidth }}"
         id="chat-window"
-        :icon="$isFilamentV4OrHigher ? $buttonIcon : null"
+        :icon="$buttonIcon"
         icon-size="md">
         @if ($isFilamentV4OrHigher)
             <x-slot name="heading">
@@ -22,7 +22,7 @@
             </x-slot>
             <x-slot name="afterHeader">
         @else
-            <x-slot name="heading" :icon="$buttonIcon" icon-size="md">
+            <x-slot name="heading">
                 {{ $name }}
             </x-slot>
             <x-slot name="headerEnd">
@@ -58,14 +58,14 @@
                                 </div>
                                 <div class="fia-bubble fia-bubble-assistant fia-markdown">
                                     @isset($message['content'])
-                                        {!! \Illuminate\Mail\Markdown::parse($message['content']) !!}
+                                        {!! \LikeABas\FilamentAiAgent\Support\ChatMarkdown::render($message['content']) !!}
                                     @endisset
                                 </div>
                             </div>
                         @else
                             <div class="fia-row fia-row-user chat-message">
                                 <div class="fia-bubble fia-bubble-user fia-markdown">
-                                    {!! \Illuminate\Mail\Markdown::parse($message['content']) !!}
+                                    {!! \LikeABas\FilamentAiAgent\Support\ChatMarkdown::render($message['content']) !!}
                                 </div>
                                 @if(auth()->user() && method_exists(auth()->user(), 'getFilamentAvatarUrl') && auth()->user()->getFilamentAvatarUrl())
                                     <x-filament::avatar size="sm" :src="auth()->user()?->getFilamentAvatarUrl()" />
@@ -76,16 +76,18 @@
                 @endif
             @endforeach
 
-            <div id="fia-pending-user" wire:stream="fia-pending-user" class="fia-hidden"></div>
+            <div id="fia-pending-user" wire:stream="fia-pending-user"></div>
 
-            <div id="fia-live-reply" wire:stream="fia-live-reply" @class(['fia-hidden' => ! $isStreaming])>
-                @include('filament-ai-agent::livewire.partials.assistant-stream', [
-                    'content' => $streamedContent,
-                    'toolStatus' => $toolStatus,
-                    'sendingText' => $sendingText,
-                    'name' => $name,
-                    'logoUrl' => $logoUrl,
-                ])
+            <div id="fia-live-reply" wire:stream="fia-live-reply">
+                @if ($isStreaming)
+                    @include('filament-ai-agent::livewire.partials.assistant-stream', [
+                        'content' => $streamedContent,
+                        'toolStatus' => $toolStatus,
+                        'sendingText' => $sendingText,
+                        'name' => $name,
+                        'logoUrl' => $logoUrl,
+                    ])
+                @endif
             </div>
         </div>
 
@@ -115,7 +117,12 @@
                     @input="resize()"
                     wire:loading.attr="disabled"
                     wire:target="sendMessage"
-                    @keydown.enter="!$event.shiftKey && ($event.preventDefault(), $wire.sendMessage())"
+                    @keydown.enter="
+                        if (! $event.shiftKey) {
+                            $event.preventDefault();
+                            window.fiaSendMessage($wire, $el, resize);
+                        }
+                    "
                     wire:model="question"
                     placeholder="{{ __('filament-ai-agent::translations.send_a_message') }}"
                     id="chat-input"
@@ -123,7 +130,8 @@
                 ></textarea>
                 <div class="fia-send">
                     <x-filament::icon-button color="primary" icon="heroicon-o-paper-airplane" wire:loading.remove
-                        wire:target="sendMessage" wire:click="sendMessage"
+                        wire:target="sendMessage"
+                        x-on:click="window.fiaSendMessage($wire, document.getElementById('chat-input'))"
                         label="{{ __('filament-ai-agent::translations.send_message') }}" />
                     <x-filament::loading-indicator wire:target="sendMessage" size="lg" wire:loading />
                 </div>
@@ -214,6 +222,29 @@
             color: rgb(var(--gray-500, 107, 114, 128));
         }
         .fia-tool-status { font-size: 0.75rem; opacity: 0.75; }
+        .fia-stream-text { white-space: pre-wrap; }
+        .fia-typing { display: inline-flex; align-items: center; gap: 0.28rem; min-height: 1.1rem; }
+        .fia-typing span:not(.fia-sr-only) {
+            width: 0.38rem;
+            height: 0.38rem;
+            border-radius: 999px;
+            background: currentColor;
+            opacity: 0.45;
+            animation: fia-dot 1s ease-in-out infinite;
+        }
+        .fia-typing span:nth-child(2) { animation-delay: 0.15s; }
+        .fia-typing span:nth-child(3) { animation-delay: 0.3s; }
+        .fia-sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+        }
+        @keyframes fia-dot {
+            0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+            40% { transform: translateY(-0.18rem); opacity: 0.9; }
+        }
         .fia-caret {
             display: inline-block;
             width: 0.45rem;
@@ -277,22 +308,16 @@
         };
 
         window.addEventListener('sendmessage', scrollToBottom);
-        window.addEventListener('fia-stream', () => {
-            const pendingUser = document.getElementById('fia-pending-user');
-            const liveReply = document.getElementById('fia-live-reply');
 
-            if (pendingUser && pendingUser.innerHTML.trim() !== '') {
-                pendingUser.classList.remove('fia-hidden');
-            }
-
-            liveReply?.classList.remove('fia-hidden');
-            scrollToBottom();
-        });
+        if (el) {
+            new MutationObserver(scrollToBottom).observe(el, { childList: true, subtree: true, characterData: true });
+        }
         window.addEventListener('fia-opened', () => {
             setTimeout(() => {
                 scrollToBottom();
                 document.querySelector('#chat-input')?.focus();
             }, 50);
+            capturePageContext(@this);
         });
 
         document.addEventListener('mouseup', function() {
@@ -332,20 +357,43 @@
             }
         });
 
+        const pageWatcherEnabled = {{ filter_var($pageWatcherEnabled, FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false' }};
+        const pageWatcherSelector = @js($pageWatcherSelector);
+
+        const capturePageContext = async (wire) => {
+            if (! pageWatcherEnabled) {
+                return;
+            }
+
+            const element = document.querySelector(pageWatcherSelector);
+
+            if (! element) {
+                return;
+            }
+
+            await wire.set('questionContext', element.innerText + "\nPage URL: " + window.location.href, false);
+        };
+
+        window.fiaSendMessage = async (wire, input, resize = null) => {
+            if (! input || input.disabled) {
+                return;
+            }
+
+            await capturePageContext(wire);
+            const sending = wire.sendMessage();
+            input.value = '';
+            await sending;
+
+            if (typeof resize === 'function') {
+                resize();
+            } else {
+                input.style.height = '44px';
+            }
+        };
+
         document.addEventListener('livewire:initialized', function () {
             scrollToBottom();
-
-            if ({{ filter_var($pageWatcherEnabled, FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false' }}) {
-                const updateQuestionContext = () => {
-                    const element = document.querySelector(@js($pageWatcherSelector));
-                    if (element) {
-                        @this.set('questionContext', element.innerText + "\nPage URL: " + window.location.href);
-                    }
-                };
-
-                updateQuestionContext();
-                setInterval(updateQuestionContext, 5000);
-            }
+            capturePageContext(@this);
         });
     </script>
 @endscript

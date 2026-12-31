@@ -7,6 +7,7 @@ use Filament\Contracts\Plugin;
 use Filament\Panel;
 use Filament\View\PanelsRenderHook;
 use Laravel\Ai\Contracts\Agent;
+use RuntimeException;
 
 class FilamentAiAgentPlugin implements Plugin
 {
@@ -80,11 +81,11 @@ class FilamentAiAgentPlugin implements Plugin
         }
 
         if (! is_string($this->agent) || $this->agent === '') {
-            throw new \RuntimeException('Filament AI Agent requires an agent class. Call ->agent(YourAgent::class).');
+            throw new RuntimeException('Filament AI Agent requires an agent class. Call ->agent(YourAgent::class).');
         }
 
         if (! is_a($this->agent, Agent::class, true)) {
-            throw new \RuntimeException("[{$this->agent}] must implement ".Agent::class.'.');
+            throw new RuntimeException("[{$this->agent}] must implement ".Agent::class.'.');
         }
 
         return $this->agent;

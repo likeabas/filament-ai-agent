@@ -10,14 +10,14 @@
         @if ($toolStatus)
             <div class="fia-tool-status">{{ __('filament-ai-agent::translations.using_tool', ['tool' => $toolStatus]) }}</div>
         @elseif (trim($content) === '')
-            <div class="fia-tool-status">{{ $sendingText ?: __('filament-ai-agent::translations.thinking') }}</div>
+            <div class="fia-typing" aria-live="polite">
+                <span></span><span></span><span></span>
+                <span class="fia-sr-only">{{ $sendingText ?: __('filament-ai-agent::translations.thinking') }}</span>
+            </div>
         @endif
 
         @if (trim($content) !== '')
-            <div class="fia-markdown">
-                {!! \Illuminate\Mail\Markdown::parse($content) !!}
-                <span class="fia-caret" aria-hidden="true"></span>
-            </div>
+            <div class="fia-markdown">{!! \LikeABas\FilamentAiAgent\Support\ChatMarkdown::render($content) !!}<span class="fia-caret" aria-hidden="true"></span></div>
         @endif
     </div>
 </div>
