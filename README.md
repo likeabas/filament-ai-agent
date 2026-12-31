@@ -1,19 +1,19 @@
-# ChatGPT Agent for Laravel Filament
+# Filament AI Agent for Laravel Filament
 
-Filament ChatGPT Agent is a Filament plugin that allows you to easily integrate ChatGPT into your Filament project, enabling ChatGPT to access context information from your project by creating GPT functions.
+Filament AI Agent is a Filament plugin that adds a chat panel for Laravel AI SDK agents. The agent can use tools, remember conversations, and read the current Filament page.
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/likeabas/filament-chatgpt-agent.svg?style=flat-square)](https://packagist.org/packages/likeabas/filament-chatgpt-agent)
-[![Total Downloads](https://img.shields.io/packagist/dt/likeabas/filament-chatgpt-agent.svg?style=flat-square)](https://packagist.org/packages/likeabas/filament-chatgpt-agent)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/likeabas/filament-ai-agent.svg?style=flat-square)](https://packagist.org/packages/likeabas/filament-ai-agent)
+[![Total Downloads](https://img.shields.io/packagist/dt/likeabas/filament-ai-agent.svg?style=flat-square)](https://packagist.org/packages/likeabas/filament-ai-agent)
 
 ## Preview:
 Dark Mode:
-![](https://raw.githubusercontent.com/likeabas/filament-chatgpt-agent/main/screenshots/darkmode.png)
+![](https://raw.githubusercontent.com/likeabas/filament-ai-agent/main/screenshots/darkmode.png)
 Select a text to quickly insert it:
-![](https://raw.githubusercontent.com/likeabas/filament-chatgpt-agent/main/screenshots/select-to-insert.png)
+![](https://raw.githubusercontent.com/likeabas/filament-ai-agent/main/screenshots/select-to-insert.png)
 Light Mode:
-![](https://raw.githubusercontent.com/likeabas/filament-chatgpt-agent/main/screenshots/lightmode.png)
+![](https://raw.githubusercontent.com/likeabas/filament-ai-agent/main/screenshots/lightmode.png)
 ChatGPT can read the page content for extra context:
-![](https://raw.githubusercontent.com/likeabas/filament-chatgpt-agent/main/screenshots/page-watcher.png)
+![](https://raw.githubusercontent.com/likeabas/filament-ai-agent/main/screenshots/page-watcher.png)
 
 ## Features
 
@@ -31,27 +31,33 @@ I asked ChatGPT to generate a full list of the plugin features:
 
 ## Screenshots
 
+## Compatibility
+
+| Plugin | Filament | Laravel | Livewire |
+|--------|----------|---------|----------|
+| 1.x | 3.x | 9-12 | 3.x |
+| 2.x | 3.x, 4.x, 5.x | 12-13 | 3.x, 4.x |
+
 ## Installation
 
-You need to have [Laravel GPT from Malkuhr](https://github.com/maltekuhr/laravel-gpt) installed to use this package. If you haven't done so, follow the [installation instructions](https://github.com/maltekuhr/laravel-gpt?tab=readme-ov-file#installation):
-
-You can install the package via composer:
+This package uses the [Laravel AI SDK](https://laravel.com/docs/ai-sdk). Install and configure `laravel/ai` first, including its conversation migrations:
 
 ```bash
-composer require maltekuhr/laravel-gpt:^0.1.5
+composer require laravel/ai
+php artisan vendor:publish --provider="Laravel\Ai\AiServiceProvider"
+php artisan migrate
 ```
 
-Next you need to configure your OpenAI API Key and Organization ID. You can find both in the [OpenAI Dashboard](https://platform.openai.com/account/org-settings).
+Configure your AI provider key, for example:
 
 ```dotenv
-OPENAI_ORGANIZATION=YOUR_ORGANIZATION_ID
 OPENAI_API_KEY=YOUR_API_KEY
 ```
 
 Now install this package:
 
 ```bash
-composer require likeabas/filament-chatgpt-agent
+composer require likeabas/filament-ai-agent
 ```
 
 ## Views
@@ -59,7 +65,7 @@ composer require likeabas/filament-chatgpt-agent
 Optionally, you can publish the views:
 
 ```bash
-php artisan vendor:publish --tag="chatgpt-agent-views"
+php artisan vendor:publish --tag="filament-ai-agent-views"
 ```
 
 ## Translations
@@ -67,7 +73,7 @@ php artisan vendor:publish --tag="chatgpt-agent-views"
 Optionally, you can publish translations:
 
 ```bash
-php artisan vendor:publish --tag="chatgpt-agent-translations"
+php artisan vendor:publish --tag="filament-ai-agent-translations"
 ```
 
 ## Usage
@@ -78,14 +84,14 @@ Modify your Filament [Panel Configuration](https://laravel-filament.cn/docs/en/3
 
 
 ```php
-use LikeABas\FilamentChatgptAgent\ChatgptAgentPlugin;
+use LikeABas\FilamentAiAgent\FilamentAiAgentPlugin;
 
     public function panel(Panel $panel): Panel
     {
         return $panel
             ...
             ->plugin(
-                ChatgptAgentPlugin::make()
+                FilamentAiAgentPlugin::make()
             )
             ...
     }
@@ -96,8 +102,8 @@ use LikeABas\FilamentChatgptAgent\ChatgptAgentPlugin;
 Also see [all available options](#available-options) below.
 
 ```php
-use App\GPT\Functions\YourCustomGPTFunction;
-use LikeABas\FilamentChatgptAgent\ChatgptAgentPlugin;
+use App\Ai\Agents\AdminAssistant;
+use LikeABas\FilamentAiAgent\FilamentAiAgentPlugin;
 
 ...
 
@@ -106,18 +112,13 @@ use LikeABas\FilamentChatgptAgent\ChatgptAgentPlugin;
         return $panel
             ...
             ->plugin(
-                ChatgptAgentPlugin::make()
+                FilamentAiAgentPlugin::make()
+                    ->agent(AdminAssistant::class)
                     ->defaultPanelWidth('400px') // default 350px
                     ->botName('GPT Assistant')
                     ->model('gpt-4o')
                     ->buttonText('Ask ChatGPT')
                     ->buttonIcon('heroicon-m-sparkles')
-                    // System instructions for the GPT
-                    ->systemMessage('Act nice and help') 
-                    // Array of GPTFunctions the GPT can use
-                    ->functions([ 
-                        new YourCustomGPTFunction(),
-                    ])
                     // Default start message, set to false to not show a message
                     ->startMessage('Hello sir! How can I help you today?') 
                     ->pageWatcherEnabled(true)
@@ -137,7 +138,7 @@ You can embed the ChatGPT agent in any Blade file:
 
 ```blade
 <body>  
-    @livewire('filament-chatgpt-agent')  
+    @livewire('fi-filament-ai-agent')  
 </body>
 ```
 
@@ -150,7 +151,7 @@ You can embed the ChatGPT agent in any Blade file:
 
     ...
 
-    @livewire('filament-chatgpt-agent')
+    @livewire('fi-filament-ai-agent')
 </body>
 ```
 
@@ -166,8 +167,8 @@ You can embed the ChatGPT agent in any Blade file:
 | `model()` | `string,Closure` | `'gpt-4o-mini'` | Defines the ChatGPT model used. |
 | `temperature()` | `float,Closure` | `0.7` | Controls response randomness. Lower is more deterministic. 0-2. |
 | `maxTokens()` | `int,Closure` | `null` | Limits the token count per response. `null` is no limit. |
-| `systemMessage()` | `string,Closure` | `''` | Provides system instructions for the bot. |
-| `functions()` | `array,Closure` | `[]` | Defines callable GPT functions. See [Using Laravel GPT Functions](#using-laravel-gpt-functions) |
+| `agent()` | `string` | `null` | AI SDK agent class used for prompts. Required. The agent should use `RemembersConversations`. |
+| `systemMessage()` | `string,Closure` | `''` | Optional extra instructions prepended to the user message. Prefer putting instructions on the agent. |
 | `defaultPanelWidth()` | `string,Closure` | `'350px'` | Sets the chat panel width. |
 | `pageWatcherEnabled()` | `bool,Closure` | `false` | See the [Page wachter](#page-watcher) option. |
 | `pageWatcherSelector()` | `string,Closure` | `'.fi-page'` | Sets the CSS selector for the page watcher. |
@@ -175,15 +176,40 @@ You can embed the ChatGPT agent in any Blade file:
 | `startMessage()` | `string,bool,Closure` | `false` | Default message on panel open. Set to `false` to disable. |
 | `logoUrl()` | `string,bool,Closure` | `false` | Overwrite the chat avatar / logo. Set to `false` to show a default GPT icon. |
 
-## Using Laravel GPT Functions
+## Using Laravel AI SDK agents
 
-Laravel GPT allows you to define custom **GPTFunctions** that ChatGPT can call to execute tasks within your application. This is useful for integrating dynamic data retrieval, calculations, or external API calls into the ChatGPT responses.
+Create an agent with the Laravel AI SDK and register it with `->agent()`. Tools on that agent replace the old GPT functions.
 
-Refer to the [Laravel GPT documentation](https://github.com/maltekuhr/laravel-gpt) for more details.
+```php
+use Laravel\Ai\Concerns\RemembersConversations;
+use Laravel\Ai\Contracts\Agent;
+use Laravel\Ai\Contracts\Conversational;
+use Laravel\Ai\Contracts\HasTools;
+use Laravel\Ai\Promptable;
+
+class AdminAssistant implements Agent, Conversational, HasTools
+{
+    use Promptable, RemembersConversations;
+
+    public function instructions(): string
+    {
+        return 'You are a helpful assistant.';
+    }
+
+    public function tools(): iterable
+    {
+        return [
+            // App\Ai\Tools\...
+        ];
+    }
+}
+```
+
+Refer to the [Laravel AI SDK documentation](https://laravel.com/docs/ai-sdk) for agents, tools, and conversation storage.
 
 ## Page Watcher
 
-![](https://raw.githubusercontent.com/likeabas/filament-chatgpt-agent/main/screenshots/page-watcher.png)
+![](https://raw.githubusercontent.com/likeabas/filament-ai-agent/main/screenshots/page-watcher.png)
 
 The **Page Watcher** feature allows the ChatGPT agent to receive additional context about the current page by including the `.innerText` of a specified page element (default: `.fi-page`, the Filament page container) along with the page URL in each message sent to ChatGPT. This helps provide better contextual responses based on the page content.
 
@@ -200,7 +226,7 @@ public function panel(Panel $panel): Panel
 {
     return $panel
         ->plugin(
-            ChatgptAgentPlugin::make()
+            FilamentAiAgentPlugin::make()
                 ->pageWatcherEnabled(true) // Enable page watcher
                 ->pageWatcherSelector('.custom-content') // Specify the selector
                 ->pageWatcherMessage(
@@ -217,7 +243,7 @@ public function panel(Panel $panel): Panel
 {
     return $panel
         ->plugin(
-            ChatgptAgentPlugin::make()
+            FilamentAiAgentPlugin::make()
                 ->pageWatcherEnabled(fn () => auth()->user()->settings['enable_page_watcher'] ?? false) // User opt-in
                 ->pageWatcherSelector('.fi-page')
         );

@@ -1,28 +1,45 @@
 <?php
 
-namespace LikeABas\FilamentChatgptAgent;
+namespace LikeABas\FilamentAiAgent;
 
+use Closure;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
-use Closure;
+use Filament\View\PanelsRenderHook;
+use Laravel\Ai\Contracts\Agent;
 
-class ChatgptAgentPlugin implements Plugin
+class FilamentAiAgentPlugin implements Plugin
 {
     protected bool|Closure|null $enabled = null;
+
     protected string|Closure|null $botName = null;
+
     protected string|Closure|null $buttonText = null;
+
     protected string|Closure $buttonIcon = 'heroicon-m-sparkles';
+
     protected string|Closure|null $sendingText = null;
+
     protected string|Closure $model = 'gpt-4o-mini';
+
     protected float|Closure|null $temperature = 0.7;
+
     protected int|Closure|null $maxTokens = null;
+
     protected string|Closure $systemMessage = '';
-    protected array|Closure $functions = [];
+
+    protected string|Closure|null $agent = null;
+
     protected bool|Closure|null $pageWatcherEnabled = false;
+
     protected string|Closure $pageWatcherSelector = '.fi-page';
+
     protected string|Closure|null $pageWatcherMessage = null;
+
     protected string|Closure $defaultPanelWidth = '350px';
+
     protected bool|string|Closure|null $startMessage = false;
+
     protected bool|string|Closure|null $logoUrl = false;
 
     public static function make(): static
@@ -32,21 +49,45 @@ class ChatgptAgentPlugin implements Plugin
 
     public function getId(): string
     {
-        return 'chatgpt-agent';
+        return 'filament-ai-agent';
     }
 
     public function register(Panel $panel): void
     {
         $panel
             ->renderHook(
-                'panels::body.end',
-                fn () => view('chatgpt-agent::components.filament-chatgpt-agent'),
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament-ai-agent::components.filament-ai-agent'),
             );
     }
 
     public function boot(Panel $panel): void
     {
         //
+    }
+
+    public function agent(string|Closure $agent): static
+    {
+        $this->agent = $agent;
+
+        return $this;
+    }
+
+    public function getAgent(): string
+    {
+        if (is_callable($this->agent)) {
+            return ($this->agent)();
+        }
+
+        if (! is_string($this->agent) || $this->agent === '') {
+            throw new \RuntimeException('Filament AI Agent requires an agent class. Call ->agent(YourAgent::class).');
+        }
+
+        if (! is_a($this->agent, Agent::class, true)) {
+            throw new \RuntimeException("[{$this->agent}] must implement ".Agent::class.'.');
+        }
+
+        return $this->agent;
     }
 
     public function enabled(bool|Closure $enabled): static
@@ -58,9 +99,10 @@ class ChatgptAgentPlugin implements Plugin
 
     public function isEnabled(): bool
     {
-        if (is_null($this->enabled)){
+        if (is_null($this->enabled)) {
             return auth()->check();
         }
+
         return is_callable($this->enabled) ? ($this->enabled)() : $this->enabled;
     }
 
@@ -77,7 +119,7 @@ class ChatgptAgentPlugin implements Plugin
             return ($this->botName)();
         }
 
-        return $this->botName ?? __('chatgpt-agent::translations.bot_name');
+        return $this->botName ?? __('filament-ai-agent::translations.bot_name');
     }
 
     public function buttonText(string|Closure $text): static
@@ -93,7 +135,7 @@ class ChatgptAgentPlugin implements Plugin
             return ($this->buttonText)();
         }
 
-        return $this->buttonText ?? __('chatgpt-agent::translations.button_text');
+        return $this->buttonText ?? __('filament-ai-agent::translations.button_text');
     }
 
     public function buttonIcon(string|Closure $icon): static
@@ -125,7 +167,7 @@ class ChatgptAgentPlugin implements Plugin
             return ($this->sendingText)();
         }
 
-        return $this->sendingText ??__('chatgpt-agent::translations.sending_text');
+        return $this->sendingText ?? __('filament-ai-agent::translations.sending_text');
     }
 
     public function model(string|Closure $model): static
@@ -192,18 +234,6 @@ class ChatgptAgentPlugin implements Plugin
         return $this->systemMessage;
     }
 
-    public function functions(array|Closure $functions): static
-    {
-        $this->functions = $functions;
-
-        return $this;
-    }
-
-    public function getFunctions(): array
-    {
-        return $this->functions;
-    }
-
     public function defaultPanelWidth(string|Closure $width): static
     {
         $this->defaultPanelWidth = $width;
@@ -229,7 +259,7 @@ class ChatgptAgentPlugin implements Plugin
 
     public function isPageWatcherEnabled(): bool
     {
-        if (is_null($this->pageWatcherEnabled)){
+        if (is_null($this->pageWatcherEnabled)) {
             return false;
         }
 
@@ -265,8 +295,8 @@ class ChatgptAgentPlugin implements Plugin
             return ($this->pageWatcherMessage)();
         }
 
-        if (is_null($this->pageWatcherMessage)){
-            return __('chatgpt-agent::translations.page_watcher_message');
+        if (is_null($this->pageWatcherMessage)) {
+            return __('filament-ai-agent::translations.page_watcher_message');
         }
 
         return $this->pageWatcherMessage;
@@ -279,7 +309,7 @@ class ChatgptAgentPlugin implements Plugin
         return $this;
     }
 
-    public function getStartMessage(): string
+    public function getStartMessage(): string|false
     {
         if (is_callable($this->startMessage)) {
             return ($this->startMessage)();
@@ -295,7 +325,7 @@ class ChatgptAgentPlugin implements Plugin
         return $this;
     }
 
-    public function getLogoUrl(): string
+    public function getLogoUrl(): string|bool
     {
         if (is_callable($this->logoUrl)) {
             return ($this->logoUrl)();
