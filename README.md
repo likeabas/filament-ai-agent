@@ -28,8 +28,6 @@ The agent can read the page content for extra context:
 - **Full Screen Mode**: The more space the better.
 - **Dark Mode Support**: Specially tailored to night owls.
 
-## Screenshots
-
 ## Compatibility
 
 | Plugin | Filament | Laravel | Livewire |
@@ -59,6 +57,18 @@ Now install this package:
 composer require likeabas/filament-ai-agent
 ```
 
+## Upgrading from 1.x
+
+Version 2.0 replaces `likeabas/filament-chatgpt-agent` 1.x.
+
+- Install `likeabas/filament-ai-agent`. The Composer name, plugin class, and Livewire component all changed.
+- Use PHP 8.3 or later and Laravel 12 or later.
+- Install and configure `laravel/ai`, then publish and run its conversation migrations. Chat history is stored in those tables.
+- Register an AI SDK agent with `->agent(YourAgent::class)`.
+- The 1.x setup of GPT functions and `systemMessage()` without an agent class is gone. Put instructions and tools on the agent. `systemMessage()` is optional extra prompt text.
+
+Update the plugin import to `LikeABas\FilamentAiAgent\FilamentAiAgentPlugin`, replace `->functions([...])` with tools on the agent, and use `@livewire('fi-filament-ai-agent')`. Publish tags are now `filament-ai-agent-views` and `filament-ai-agent-translations`.
+
 ## Views
 
 Optionally, you can publish the views:
@@ -79,21 +89,23 @@ php artisan vendor:publish --tag="filament-ai-agent-translations"
 
 ### 1. Adding the Plugin to Filament Panel
 
-Modify your Filament [Panel Configuration](https://laravel-filament.cn/docs/en/3.x/panels/configuration) to include the plugin:
+Modify your Filament [Panel Configuration](https://filamentphp.com/docs/5.x/panel-configuration) to include the plugin:
 
 
 ```php
+use App\Ai\Agents\AdminAssistant;
 use LikeABas\FilamentAiAgent\FilamentAiAgentPlugin;
 
-    public function panel(Panel $panel): Panel
-    {
-        return $panel
-            ...
-            ->plugin(
-                FilamentAiAgentPlugin::make()
-            )
-            ...
-    }
+public function panel(Panel $panel): Panel
+{
+    return $panel
+        ...
+        ->plugin(
+            FilamentAiAgentPlugin::make()
+                ->agent(AdminAssistant::class)
+        )
+        ...
+}
 ```
 
 ### 2. You can customize the plugin using the available options:
@@ -106,25 +118,24 @@ use LikeABas\FilamentAiAgent\FilamentAiAgentPlugin;
 
 ...
 
-    public function panel(Panel $panel): Panel
-    {
-        return $panel
-            ...
-            ->plugin(
-                FilamentAiAgentPlugin::make()
-                    ->agent(AdminAssistant::class)
-                    ->defaultPanelWidth('400px') // default 350px
-                    ->botName('AI Assistant')
-                    ->model('gpt-4o')
-                    ->buttonText('Ask AI')
-                    ->buttonIcon('heroicon-m-sparkles')
-                    // Default start message, set to false to not show a message
-                    ->startMessage('Hello sir! How can I help you today?') 
-                    ->pageWatcherEnabled(true)
-
-            )
-            ...
-    }
+public function panel(Panel $panel): Panel
+{
+    return $panel
+        ...
+        ->plugin(
+            FilamentAiAgentPlugin::make()
+                ->agent(AdminAssistant::class)
+                ->defaultPanelWidth('400px') // default 350px
+                ->botName('AI Assistant')
+                ->model('gpt-4o')
+                ->buttonText('Ask AI')
+                ->buttonIcon('heroicon-m-sparkles')
+                // Default start message, set to false to not show a message
+                ->startMessage('Hello sir! How can I help you today?')
+                ->pageWatcherEnabled(true)
+        )
+        ...
+}
 ```
 > Other language strings can be altered in the translations file. Just [publish the translations](#translations).
 
@@ -133,26 +144,15 @@ See the [full list of available options](#available-options)
 
 ### 3. Blade Component Usage
 
-You can embed the chat agent in any Blade file:
-
-```blade
-<body>  
-    @livewire('fi-filament-ai-agent')  
-</body>
-```
-
-> This works for all Livewire pages in any Laravel project, not just Filament. Ensure Tailwind CSS, Filament, and Livewire are properly imported.
-
-
+After the plugin is registered on a Filament panel, you can embed the chat agent on Filament pages:
 
 ```blade
 <body>
-
-    ...
-
     @livewire('fi-filament-ai-agent')
 </body>
 ```
+
+The component reads its options from the registered Filament plugin. Filament panel assets must be loaded on the page.
 
 ## Available Options
 
@@ -169,7 +169,7 @@ You can embed the chat agent in any Blade file:
 | `agent()` | `string,Closure` | `null` | AI SDK agent class used for prompts. Required. The agent should use `RemembersConversations`. |
 | `systemMessage()` | `string,Closure` | `''` | Optional extra instructions added to the prompt. Prefer putting instructions on the agent. |
 | `defaultPanelWidth()` | `string,Closure` | `'350px'` | Sets the chat panel width. |
-| `pageWatcherEnabled()` | `bool,Closure` | `false` | See the [Page wachter](#page-watcher) option. |
+| `pageWatcherEnabled()` | `bool,Closure` | `false` | See the [Page Watcher](#page-watcher) option. |
 | `pageWatcherSelector()` | `string,Closure` | `'.fi-page'` | Sets the CSS selector for the page watcher. |
 | `pageWatcherMessage()` | `string,Closure,null` | `null` | Prompt prefix placed before the captured page text. |
 | `startMessage()` | `string,bool,Closure` | `false` | Default message on panel open. Set to `false` to disable. |
@@ -180,6 +180,8 @@ You can embed the chat agent in any Blade file:
 Create an agent with the Laravel AI SDK and register it with `->agent()`. Tools on that agent replace the old GPT functions.
 
 ```php
+namespace App\Ai\Agents;
+
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
@@ -221,16 +223,20 @@ The **Page Watcher** feature allows the agent to receive additional context abou
 To enable the Page Watcher feature, set the `pageWatcherEnabled` option to `true` and define a selector for the element to monitor:
 
 ```php
-public function panel(Panel $panel): Panel  
+use App\Ai\Agents\AdminAssistant;
+use LikeABas\FilamentAiAgent\FilamentAiAgentPlugin;
+
+public function panel(Panel $panel): Panel
 {
     return $panel
         ->plugin(
             FilamentAiAgentPlugin::make()
+                ->agent(AdminAssistant::class)
                 ->pageWatcherEnabled(true) // Enable page watcher
                 ->pageWatcherSelector('.custom-content') // Specify the selector
                 ->pageWatcherMessage(
                     "This is the plain text the user can see on the page, use it as additional context for the previous message:\n\n"
-                ) // Optional custom message for ChatGPT
+                ) // Optional custom prompt prefix for the captured page text
         );
 }
 ```
@@ -238,11 +244,15 @@ public function panel(Panel $panel): Panel
 Alternatively, you can use a closure to enable the feature conditionally, such as requiring users to opt-in:
 
 ```php
-public function panel(Panel $panel): Panel  
+use App\Ai\Agents\AdminAssistant;
+use LikeABas\FilamentAiAgent\FilamentAiAgentPlugin;
+
+public function panel(Panel $panel): Panel
 {
     return $panel
         ->plugin(
             FilamentAiAgentPlugin::make()
+                ->agent(AdminAssistant::class)
                 ->pageWatcherEnabled(fn () => auth()->user()->settings['enable_page_watcher'] ?? false) // User opt-in
                 ->pageWatcherSelector('.fi-page')
         );

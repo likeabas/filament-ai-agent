@@ -40,7 +40,7 @@ abstract class TestCase extends Orchestra
 
         $this->actingAs($this->user);
 
-        Filament::setCurrentPanel('admin');
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
 
         $this->resetPlugin();
 
@@ -49,9 +49,12 @@ abstract class TestCase extends Orchestra
 
     protected function getPackageProviders($app): array
     {
-        return [
+        $providers = [
             BladeIconsServiceProvider::class,
             BladeHeroiconsServiceProvider::class,
+        ];
+
+        foreach ([
             SupportServiceProvider::class,
             ActionsServiceProvider::class,
             FormsServiceProvider::class,
@@ -61,6 +64,16 @@ abstract class TestCase extends Orchestra
             TablesServiceProvider::class,
             WidgetsServiceProvider::class,
             FilamentServiceProvider::class,
+        ] as $provider) {
+            if (! class_exists($provider)) {
+                continue;
+            }
+
+            $providers[] = $provider;
+        }
+
+        return [
+            ...$providers,
             LivewireServiceProvider::class,
             AiServiceProvider::class,
             FilamentAiAgentServiceProvider::class,

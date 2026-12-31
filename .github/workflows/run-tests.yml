@@ -17,13 +17,23 @@ jobs:
       matrix:
         php: ['8.3', '8.4']
         laravel: ['12.*', '13.*']
+        filament: ['3', '4', '5']
         include:
           - laravel: '12.*'
             testbench: '10.*'
           - laravel: '13.*'
             testbench: '11.*'
+          - filament: '3'
+            filament_constraint: '^3.2'
+            livewire: '^3.0'
+          - filament: '4'
+            filament_constraint: '^4.0'
+            livewire: '^3.0'
+          - filament: '5'
+            filament_constraint: '^5.0'
+            livewire: '^4.0'
 
-    name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
+    name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }} - Filament ${{ matrix.filament }} - Livewire ${{ matrix.livewire }}
 
     steps:
       - name: Checkout code
@@ -38,8 +48,14 @@ jobs:
 
       - name: Install dependencies
         run: |
-          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
+          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" "filament/filament:${{ matrix.filament_constraint }}" "livewire/livewire:${{ matrix.livewire }}" --no-interaction --no-update
           composer update --prefer-stable --prefer-dist --no-interaction
+
+      - name: Show installed versions
+        run: |
+          composer show filament/filament --no-interaction
+          composer show livewire/livewire --no-interaction
+          composer show laravel/framework --no-interaction
 
       - name: Check code style
         run: vendor/bin/pint --test

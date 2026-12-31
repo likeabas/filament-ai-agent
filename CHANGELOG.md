@@ -18,4 +18,4 @@ All notable changes to `filament-ai-agent` will be documented in this file.
 - Strip raw HTML and unsafe links from chat Markdown rendering
 - Verify conversation ownership before loading or rewriting stored messages
 - Add a Pest test suite for the plugin, chat component, and Markdown sanitizer
-- Add a GitHub Actions workflow that runs Pint and Pest on PHP 8.3/8.4 and Laravel 12/13
+- Add a GitHub Actions workflow that runs Pint and Pest on PHP 8.3/8.4, Laravel 12/13, Filament 3/4/5, and Livewire 3/4
